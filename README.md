@@ -79,7 +79,21 @@ docker compose exec app php artisan key:generate
 docker compose exec app php artisan migrate
 ```
 
-ブラウザで http://localhost:8080 を開き、Laravel の初期ページが出れば準備完了です。
+ブラウザで http://localhost:8080/login を開き、ログイン画面が出れば準備完了です。
+
+- clone したばかりの環境では users テーブルが空なので、まず「ユーザー登録」（http://localhost:8080/register）からアカウントを作ってください。登録するとそのままログインし、自分の時間割（`/entries`）が開きます。
+- `/entries`・`/entries/create`・`/courses` はログインしないと開けません（開くと `/login` に移動します）。
+- `src/.env` は Git に入っていません（`APP_KEY` やデータベースのパスワードが書かれるため）。手順3で `.env.example` からコピーして作ります。`.env` をコミットしないでください。
+
+### うまくいかないとき
+
+| 出たエラー | 原因 | 直し方 |
+| --- | --- | --- |
+| `Failed opening required '/var/www/html/public/../vendor/autoload.php'` | 手順2を飛ばした | `docker compose exec app composer install` |
+| 「500 \| Server Error」だけが出る、または `MissingAppKeyException` | 手順3を飛ばした | `docker compose exec app cp .env.example .env` と `docker compose exec app php artisan key:generate` |
+| `relation "sessions" does not exist` | 手順4を飛ばした | `docker compose exec app php artisan migrate` |
+| `Bind for 0.0.0.0:5432 failed: port is already allocated` | 別のフォルダで同じアプリのコンテナが動いている | そちらのフォルダで `docker compose down` してから起動し直す |
+| `could not translate host name "db" to address` | ポートがぶつかったあとに中途半端に起動した | `docker compose down` → `docker compose up -d` をやり直す |
 
 - db コンテナは初回起動時に `courses` テーブル（30件）と `rooms` テーブル（13件）を作ります。中身は `docker compose exec db psql -U posse -d timetable -c 'SELECT COUNT(*) FROM courses;'` で確かめられます。
 - PostgreSQL の接続情報は、データベース名 `timetable`、ユーザー `posse`、パスワード `password`、ポート `5432` です。
