@@ -12,10 +12,12 @@ class TimetableEntryController extends Controller
     public function index(Request $request)
     {
         // ログイン中のユーザーの行だけを取る（$request->user()->entries() は WHERE user_id = 自分の id）
-        // with('course') で授業をまとめて取る（N+1 を防ぐ）
         // 曜日・時限は courses にあるので、取り出したあとで並べ替える
+        // with('course') で授業をまとめて取る（N+1 を防ぐ）
+        // さらに授業ごとの受講者数（自分を含む）を withCount('students') で数える → students_count
+        // 授業が何件あっても、COUNT はサブクエリとして同じ1本の SQL に入る
         $entries = $request->user()->entries()
-            ->with('course')
+            ->with(['course' => fn ($query) => $query->withCount('students')])
             ->get()
             ->sortBy(fn ($entry) => $entry->course->day * 10 + $entry->course->period);
 

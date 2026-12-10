@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CourseController;
+use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\TimetableController;
 use App\Http\Controllers\TimetableEntryController;
@@ -34,5 +35,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/courses', [CourseController::class, 'index']);
     Route::get('/courses/{course}', [CourseController::class, 'show']);
     Route::post('/courses/{course}/reviews', [ReviewController::class, 'store']);
+    // 「気になる」の追加・解除（ユーザーはセッションから決めるので URL には入れない）
+    Route::post('/courses/{course}/favorite', [FavoriteController::class, 'store']);
+    Route::delete('/courses/{course}/favorite', [FavoriteController::class, 'destroy']);
     Route::delete('/reviews/{review}', [ReviewController::class, 'destroy']);
 });

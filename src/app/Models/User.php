@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -58,5 +59,20 @@ class User extends Authenticatable
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
+    }
+
+    // このユーザーが履修登録している授業（0件以上）
+    // 中間テーブルは timetable_entries。第3引数が「このユーザー」側、第4引数が「授業」側のカラム
+    public function courses(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class, 'timetable_entries', 'user_id', 'course_id')
+            ->withTimestamps();
+    }
+
+    // このユーザーが「気になる」に入れている授業（0件以上）
+    public function favoriteCourses(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class, 'favorites', 'user_id', 'course_id')
+            ->withTimestamps();
     }
 }

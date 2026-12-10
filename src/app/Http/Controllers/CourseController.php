@@ -3,14 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
+use App\Models\Tag;
 use Illuminate\Http\Request;
 
 class CourseController extends Controller
 {
     public function index(Request $request)
     {
-        // with('entries') で、各授業を指している時間割の行をまとめて取る（N+1 を防ぐ）
-        // ただし取るのはログイン中のユーザーの行だけ。他の人が登録していても「登録済み」にしない
         $userId = $request->user()->id;
 
         // 検索キーワード（/courses?q=...）。前後の空白は取り除く
@@ -18,29 +17,69 @@ class CourseController extends Controller
         $q = $request->query('q');
         $keyword = is_string($q) ? trim($q) : '';
 
-        $courses = Course::with(['entries' => fn ($query) => $query->where('user_id', $userId)])
+        // 絞り込むタグ（/courses?tag=タグの id）。数字以外は無視する
+        $t = $request->query('tag');
+        $tagId = is_string($t) && ctype_digit($t) ? (int) $t : null;
+        $selectedTag = $tagId ? Tag::find($tagId) : null;
+
+        $courses = Course::query()
+            // 関連データは授業の件数に関係なく、まとめて取る（Eager Loading で N+1 を防ぐ）
+            // ・entries：ログイン中のユーザーの行だけ（「登録済み」の表示用）
+            // ・tags：各授業のタグ
+            ->with([
+                'entries' => fn ($query) => $query->where('user_id', $userId),
+                'tags' => fn ($query) => $query->orderBy('tags.id'),
+            ])
+            // 「気になる」の登録者数 → favorited_by_count
+            ->withCount('favoritedBy')
+            // 自分が「気になる」に入れているか → is_favorited（true / false）
+            // favorites と users を JOIN したクエリになるので、user_id はテーブル名付きで書く
+            ->withExists(['favoritedBy as is_favorited' => fn ($query) => $query->where('favorites.user_id', $userId)])
             // キーワードがあるときだけ、授業名か担当教員名に含まれる授業に絞る
-            // 入力値は SQL の文に直接つなげず、where() に「値」として渡す（プレースホルダー ? で送られる）
-            // orWhere をかっこでくくるため、where(function ...) の中に書く
+            // 入力値は SQL の文に直接つなげず、where() に「値」として渡す
             ->when($keyword !== '', function ($query) use ($keyword) {
                 $query->where(function ($query) use ($keyword) {
                     $query->where('name', 'ilike', '%'.$keyword.'%')
                           ->orWhere('teacher', 'ilike', '%'.$keyword.'%');
                 });
             })
+            // タグが選ばれているときだけ、そのタグが付いた授業に絞る（キーワードと併用できる）
+            // tags と course_tag を JOIN するので、id は tags.id と書く（"id" is ambiguous を防ぐ）
+            ->when($selectedTag, function ($query) use ($selectedTag) {
+                $query->whereHas('tags', fn ($query) => $query->where('tags.id', $selectedTag->id));
+            })
             ->orderBy('day')
             ->orderBy('period')
             ->orderBy('id')
             ->get();
 
-        return view('courses.index', ['courses' => $courses, 'keyword' => $keyword]);
+        // 絞り込み用に、すべてのタグを並べる
+        $tags = Tag::orderBy('id')->get();
+
+        return view('courses.index', [
+            'courses' => $courses,
+            'keyword' => $keyword,
+            'tags' => $tags,
+            'selectedTag' => $selectedTag,
+        ]);
     }
 
     public function show(Course $course)
     {
+        // タグと、受講者数をまとめて取る
+        $course->load(['tags' => fn ($query) => $query->orderBy('tags.id')]);
+
+        // 受講者（timetable_entries でこの授業を登録している学生）
+        // 画面に出すのは氏名だけなので、users の id と name だけを取る（メールアドレスは取らない）
+        $students = $course->students()->orderBy('users.id')->get(['users.id', 'users.name']);
+
         // 授業のレビューを新しい順に取る。投稿者の名前も表示するので with('user') でまとめて取る（N+1 を防ぐ）
         $reviews = $course->reviews()->with('user')->latest()->get();
 
-        return view('courses.show', ['course' => $course, 'reviews' => $reviews]);
+        return view('courses.show', [
+            'course' => $course,
+            'students' => $students,
+            'reviews' => $reviews,
+        ]);
     }
 }

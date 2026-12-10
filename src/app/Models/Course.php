@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Course extends Model
@@ -20,5 +21,30 @@ class Course extends Model
     public function reviews(): HasMany
     {
         return $this->hasMany(Review::class);
+    }
+
+    // この授業に付いているタグ（0件以上）
+    // 中間テーブルは命名規則どおりの course_tag なので省略できる
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class);
+    }
+
+    // この授業を履修登録している学生（0人以上）
+    // 中間テーブルは timetable_entries。命名規則（course_user）と違うので、テーブル名を指定する
+    // 第3引数：中間テーブルの中で「この授業（Course）」を指すカラム
+    // 第4引数：中間テーブルの中で「相手（User）」を指すカラム
+    public function students(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'timetable_entries', 'course_id', 'user_id')
+            ->withTimestamps();
+    }
+
+    // この授業を「気になる」に入れているユーザー（0人以上）
+    // 中間テーブルは favorites（命名規則と違うのでテーブル名を指定する）
+    public function favoritedBy(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'favorites', 'course_id', 'user_id')
+            ->withTimestamps();
     }
 }
