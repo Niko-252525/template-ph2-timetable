@@ -11,7 +11,30 @@
     <tr><th>教室</th><td>{{ $course->room }}</td></tr>
     <tr><th>単位</th><td>{{ $course->credits }}</td></tr>
     <tr><th>区分</th><td>{{ $course->required ? '必修' : '選択' }}</td></tr>
+    <tr>
+        <th>タグ</th>
+        <td>
+            @forelse ($course->tags as $tag)
+                <a href="/courses?tag={{ $tag->id }}">{{ $tag->name }}</a>
+            @empty
+                なし
+            @endforelse
+        </td>
+    </tr>
 </table>
+
+<h2>受講者（{{ $students->count() }}人）</h2>
+
+{{-- 他の学生の個人情報なので、表示するのは氏名だけ（メールアドレスなどは出さない） --}}
+@if ($students->isEmpty())
+    <p>まだ履修登録している学生はいません</p>
+@else
+    <ul>
+        @foreach ($students as $student)
+            <li>{{ $student->name }}</li>
+        @endforeach
+    </ul>
+@endif
 
 <h2>レビューを書く</h2>
 

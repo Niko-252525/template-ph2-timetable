@@ -16,15 +16,17 @@
 @else
     <table border="1">
         <tr>
-            <th>曜日</th><th>時限</th><th>授業名</th><th>担当教員</th><th>教室</th><th>操作</th>
+            <th>曜日</th><th>時限</th><th>授業名</th><th>担当教員</th><th>教室</th><th>受講者数</th><th>操作</th>
         </tr>
         @foreach ($entries as $entry)
             <tr>
                 <td>{{ $dayNames[$entry->course->day] }}</td>
                 <td>{{ $entry->course->period }}</td>
-                <td>{{ $entry->course->name }}</td>
+                <td><a href="/courses/{{ $entry->course->id }}">{{ $entry->course->name }}</a></td>
                 <td>{{ $entry->course->teacher ?? '担当未定' }}</td>
                 <td>{{ $entry->course->room }}</td>
+                {{-- この授業を履修登録している全学生の人数（自分を含む） --}}
+                <td>{{ $entry->course->students_count }}人</td>
                 <td>
                     <form method="POST" action="/entries/{{ $entry->id }}" style="display: inline;"
                           onsubmit="return confirm('本当にこの授業を削除しますか？');">
