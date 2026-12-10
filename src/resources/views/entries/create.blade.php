@@ -2,7 +2,9 @@
     $dayNames = [1 => '月', 2 => '火', 3 => '水', 4 => '木', 5 => '金'];
 @endphp
 
-<h1>授業を登録する</h1>
+<h1>授業を申請する</h1>
+
+<p>申請した授業は、教務課が承認すると受講が決まります。</p>
 
 <form method="POST" action="/entries">
     @csrf
@@ -22,7 +24,7 @@
         @enderror
     </p>
 
-    <button type="submit">登録</button>
+    <button type="submit">申請</button>
 </form>
 
 <p><a href="/entries">一覧に戻る</a></p>

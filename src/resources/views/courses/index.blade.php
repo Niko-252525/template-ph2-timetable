@@ -4,6 +4,10 @@
 
 <h1>授業一覧</h1>
 
+@if ($errors->any())
+    <p style="color: red;">{{ $errors->first() }}</p>
+@endif
+
 {{-- 検索は表示するだけでデータを変えないので GET で送る（GET なので @csrf はいらない） --}}
 <form method="GET" action="/courses">
     <input type="text" name="q" value="{{ $keyword }}" placeholder="授業名・担当教員名">
@@ -46,9 +50,13 @@
 
 <table border="1">
     <tr>
-        <th>気になる</th><th>曜日</th><th>時限</th><th>コード</th><th>授業名</th><th>タグ</th><th>担当教員</th><th>教室</th><th>登録</th>
+        <th>気になる</th><th>曜日</th><th>時限</th><th>コード</th><th>授業名</th><th>タグ</th><th>担当教員</th><th>教室</th><th>受講者 / 定員</th><th>履修</th>
     </tr>
     @foreach ($courses as $course)
+        @php
+            // 自分の申請（0件か1件）。with() で自分の行だけに絞って取ってある
+            $myEntry = $course->entries->first();
+        @endphp
         <tr>
             <td>
                 {{-- ★（追加済み）なら DELETE で解除、☆（未追加）なら POST で追加 --}}
@@ -74,14 +82,17 @@
             </td>
             <td>{{ $course->teacher ?? '担当未定' }}</td>
             <td>{{ $course->room }}</td>
+            {{-- 受講者数は承認済みの学生だけ --}}
+            <td>{{ $course->students_count }} / {{ $course->capacity }}人</td>
             <td>
-                @if ($course->entries->isNotEmpty())
-                    <span style="color: green; font-weight: bold;">登録済み</span>
+                @if ($myEntry)
+                    {{-- すでに申請している授業は、状態だけを出す（却下された授業には申請し直せない） --}}
+                    <span>{{ $myEntry->statusLabel() }}</span>
                 @else
                     <form method="POST" action="/entries" style="display: inline;">
                         @csrf
                         <input type="hidden" name="course_id" value="{{ $course->id }}">
-                        <button type="submit">登録</button>
+                        <button type="submit">申請</button>
                     </form>
                 @endif
             </td>

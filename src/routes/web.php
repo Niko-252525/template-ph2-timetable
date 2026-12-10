@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\EntryApprovalController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\FavoriteController;
@@ -28,8 +29,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/entries', [TimetableEntryController::class, 'index']);
     Route::get('/entries/create', [TimetableEntryController::class, 'create']);
+    // 履修の申請（W10 から「登録」ではなく「申請」。承認されるまで受講者にはならない）
     Route::post('/entries', [TimetableEntryController::class, 'store']);
     // {entry} は TimetableEntry の id。見つからなければ 404（ルートモデルバインディング）
+    // 取り消せるのは本人の「申請中」の行だけ（TimetableEntryPolicy::delete）
     Route::delete('/entries/{entry}', [TimetableEntryController::class, 'destroy']);
 
     Route::get('/courses', [CourseController::class, 'index']);
@@ -39,4 +42,13 @@ Route::middleware('auth')->group(function () {
     Route::post('/courses/{course}/favorite', [FavoriteController::class, 'store']);
     Route::delete('/courses/{course}/favorite', [FavoriteController::class, 'destroy']);
     Route::delete('/reviews/{review}', [ReviewController::class, 'destroy']);
+});
+
+// 【W10】管理者だけが使う画面（/admin から始まるものはすべてここに入れる）
+// auth：未ログインなら /login へ。can:admin：ログインしていても管理者でなければ 403
+// まとまりごとに守るので、/admin のルートを足しても守り忘れが起きにくい
+Route::middleware(['auth', 'can:admin'])->prefix('admin')->group(function () {
+    Route::get('/entries', [EntryApprovalController::class, 'index']);
+    Route::patch('/entries/{entry}/approve', [EntryApprovalController::class, 'approve']);
+    Route::patch('/entries/{entry}/reject', [EntryApprovalController::class, 'reject']);
 });

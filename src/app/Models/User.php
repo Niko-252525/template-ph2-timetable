@@ -17,6 +17,7 @@ class User extends Authenticatable
 
     /**
      * The attributes that are mass assignable.
+     * is_admin はここに入れない（登録フォームから管理者になれないようにする）
      *
      * @var list<string>
      */
@@ -46,10 +47,11 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
         ];
     }
 
-    // このユーザーが登録した時間割の行（0件以上）
+    // このユーザーが申請した時間割の行（申請中・承認・却下のすべて。0件以上）
     public function entries(): HasMany
     {
         return $this->hasMany(TimetableEntry::class);
@@ -61,11 +63,12 @@ class User extends Authenticatable
         return $this->hasMany(Review::class);
     }
 
-    // このユーザーが履修登録している授業（0件以上）
+    // このユーザーが受講している授業（承認済みだけ。0件以上）
     // 中間テーブルは timetable_entries。第3引数が「このユーザー」側、第4引数が「授業」側のカラム
     public function courses(): BelongsToMany
     {
         return $this->belongsToMany(Course::class, 'timetable_entries', 'user_id', 'course_id')
+            ->wherePivot('status', TimetableEntry::STATUS_APPROVED)
             ->withTimestamps();
     }
 

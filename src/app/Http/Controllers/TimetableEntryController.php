@@ -5,17 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\TimetableEntry;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
 class TimetableEntryController extends Controller
 {
     public function index(Request $request)
     {
-        // ログイン中のユーザーの行だけを取る（$request->user()->entries() は WHERE user_id = 自分の id）
+        // ログイン中のユーザーの行だけを取る（申請中・承認・却下のすべて）
         // 曜日・時限は courses にあるので、取り出したあとで並べ替える
         // with('course') で授業をまとめて取る（N+1 を防ぐ）
-        // さらに授業ごとの受講者数（自分を含む）を withCount('students') で数える → students_count
-        // 授業が何件あっても、COUNT はサブクエリとして同じ1本の SQL に入る
+        // 授業ごとの受講者数は withCount('students') → students_count
+        // students は承認済みだけに絞ってあるので、申請中・却下の学生は数えない
         $entries = $request->user()->entries()
             ->with(['course' => fn ($query) => $query->withCount('students')])
             ->get()
@@ -50,33 +51,56 @@ class TimetableEntryController extends Controller
                 ->withInput();
         }
 
-        // ② 同じ曜日・時限の授業が「自分の」時間割にすでにあるか（同じ授業をもう一度選んだときも含む）
-        //    他のユーザーが同じ曜日・時限に登録していても関係ない
-        $taken = $request->user()->entries()->whereHas('course', function ($query) use ($course) {
-            $query->where('day', $course->day)
-                  ->where('period', $course->period);
-        })->exists();
+        // ② この授業に、自分がすでに申請しているか（状態は問わない）
+        //    却下された行も残っているので、UNIQUE(user_id, course_id) にぶつかる前にここで止める
+        $existing = $request->user()->entries()->where('course_id', $course->id)->first();
 
-        if ($taken) {
+        if ($existing) {
+            $message = $existing->status === TimetableEntry::STATUS_REJECTED
+                ? 'この授業は却下されたため、申請し直せません'
+                : 'この授業はすでに申請しています（状態：'.$existing->statusLabel().'）';
+
             return redirect('/entries/create')
-                ->withErrors(['course_id' => 'その曜日・時限にはすでに授業が登録されています'])
+                ->withErrors(['course_id' => $message])
                 ->withInput();
         }
 
-        // ③ 問題なければ保存。user_id はフォームから受け取らず、セッションのユーザーから決める
+        // ③ 同じ曜日・時限の授業が「自分の」時間割にすでにあるか
+        //    却下された行は時間割を使っていないので、申請中・承認の行だけを見る
+        $taken = $request->user()->entries()
+            ->whereIn('status', [TimetableEntry::STATUS_PENDING, TimetableEntry::STATUS_APPROVED])
+            ->whereHas('course', function ($query) use ($course) {
+                $query->where('day', $course->day)
+                      ->where('period', $course->period);
+            })->exists();
+
+        if ($taken) {
+            return redirect('/entries/create')
+                ->withErrors(['course_id' => 'その曜日・時限にはすでに授業を申請しています'])
+                ->withInput();
+        }
+
+        // ④ 問題なければ「申請中」で保存。user_id はフォームから受け取らず、セッションのユーザーから決める
+        //    status はモデルの $attributes で pending になる（フォームからは受け取らない）
         $request->user()->entries()->create(['course_id' => $course->id]);
 
-        return redirect('/entries');
+        return redirect('/entries')->with('status', '「'.$course->name.'」を申請しました。教務課の承認を待ってください');
     }
 
     public function destroy(TimetableEntry $entry)
     {
-        // 認可：この行を消してよいのは登録した本人だけ（TimetableEntryPolicy::delete）
-        // 他人の行の id を送られたら、ここで 403 Forbidden にして止める
-        Gate::authorize('delete', $entry);
+        // 取り消しと承認が同時に起きると、「申請中だから消せる」と判断したあとで承認され、
+        // 承認済みの行を消してしまうことがある。なので行をロックして最新の状態で判断する
+        DB::transaction(function () use ($entry) {
+            $locked = TimetableEntry::whereKey($entry->id)->lockForUpdate()->firstOrFail();
 
-        $entry->delete();
+            // 認可：取り消してよいのは本人の「申請中」の行だけ（TimetableEntryPolicy::delete）
+            // 他人の行や、承認・却下が決まった行なら 403 Forbidden にして止める（例外でトランザクションも取り消される）
+            Gate::authorize('delete', $locked);
 
-        return redirect('/entries');
+            $locked->delete();
+        });
+
+        return redirect('/entries')->with('status', '申請を取り消しました');
     }
 }
