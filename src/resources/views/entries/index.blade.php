@@ -18,6 +18,26 @@
     <p style="color: green;">{{ session('status') }}</p>
 @endif
 
+{{-- 【W11】履修している授業（承認済み）の最近のお知らせ --}}
+<h2>最近のお知らせ（過去{{ \App\Models\Announcement::RECENT_DAYS }}日間）</h2>
+
+@if ($announcements->isEmpty())
+    <p>最近のお知らせはありません</p>
+@else
+    @foreach ($announcements as $announcement)
+        <div style="border: 1px solid #c90; padding: 8px; margin-bottom: 8px;">
+            <p>
+                <a href="/courses/{{ $announcement->course->id }}">{{ $announcement->course->name }}</a>
+                ：<strong>{{ $announcement->title }}</strong>
+                （{{ $announcement->created_at->format('Y-m-d H:i') }}）
+            </p>
+            <p style="white-space: pre-wrap;">{{ $announcement->body }}</p>
+        </div>
+    @endforeach
+@endif
+
+<h2>時間割</h2>
+
 <p>
     申請件数：{{ $entries->count() }}
     （承認 {{ $entries->where('status', 'approved')->count() }}

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AnnouncementController;
 use App\Http\Controllers\Admin\EntryApprovalController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CourseController;
@@ -51,4 +52,7 @@ Route::middleware(['auth', 'can:admin'])->prefix('admin')->group(function () {
     Route::get('/entries', [EntryApprovalController::class, 'index']);
     Route::patch('/entries/{entry}/approve', [EntryApprovalController::class, 'approve']);
     Route::patch('/entries/{entry}/reject', [EntryApprovalController::class, 'reject']);
+    // 【W11】授業のお知らせを出す（保存して、履修している学生にメールを送る）
+    // /admin のまとまりに入れるので、学生が送っても can:admin で 403 になる
+    Route::post('/courses/{course}/announcements', [AnnouncementController::class, 'store']);
 });

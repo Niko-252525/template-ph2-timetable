@@ -78,10 +78,15 @@ class CourseController extends Controller
         // 授業のレビューを新しい順に取る。投稿者の名前も表示するので with('user') でまとめて取る（N+1 を防ぐ）
         $reviews = $course->reviews()->with('user')->latest()->get();
 
+        // 【W11】この授業のお知らせを新しい順に取る（ほかの授業のお知らせは course_id で混ざらない）
+        // 同じ日時のときは id の大きいほう（あとから出したほう）を上にする
+        $announcements = $course->announcements()->latest()->orderByDesc('id')->get();
+
         return view('courses.show', [
             'course' => $course,
             'students' => $students,
             'reviews' => $reviews,
+            'announcements' => $announcements,
         ]);
     }
 }
