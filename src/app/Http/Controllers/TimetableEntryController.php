@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Announcement;
 use App\Models\Course;
 use App\Models\TimetableEntry;
 use Illuminate\Http\Request;
@@ -22,7 +23,23 @@ class TimetableEntryController extends Controller
             ->get()
             ->sortBy(fn ($entry) => $entry->course->day * 10 + $entry->course->period);
 
-        return view('entries.index', ['entries' => $entries]);
+        // 【W11】自分が履修している授業（承認済みの行だけ）の、最近7日間のお知らせを新しい順に取る
+        // 申請中・却下の授業はまだ「履修している」とは言えないので出さない（メールの送り先と同じ決め方）
+        $approvedCourseIds = $entries
+            ->where('status', TimetableEntry::STATUS_APPROVED)
+            ->pluck('course_id');
+
+        $announcements = Announcement::whereIn('course_id', $approvedCourseIds)
+            ->where('created_at', '>=', now()->subDays(Announcement::RECENT_DAYS))
+            ->with('course:id,name')
+            ->latest()
+            ->orderByDesc('id')
+            ->get();
+
+        return view('entries.index', [
+            'entries' => $entries,
+            'announcements' => $announcements,
+        ]);
     }
 
     public function create()

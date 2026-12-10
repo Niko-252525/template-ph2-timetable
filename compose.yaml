@@ -2,6 +2,7 @@
 #   web : nginx（ブラウザからのリクエストを受ける） http://localhost:8080
 #   app : PHP-FPM（Laravel を動かす）
 #   db  : PostgreSQL（授業データを保存する）
+#   mailpit : 開発用のメールサーバー（送ったメールを受け止めて画面で見せる） http://localhost:8025
 services:
   web:
     image: nginx:1.29-alpine
@@ -19,6 +20,7 @@ services:
       - ./src:/var/www/html
     depends_on:
       - db
+      - mailpit
 
   db:
     image: postgres:18-alpine
@@ -34,6 +36,14 @@ services:
       - db-data:/var/lib/postgresql
       # 初回起動時（ボリュームが空のとき）だけ、このフォルダの .sql が順に実行される
       - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+
+  # 【W11】開発用のメールサーバー
+  # アプリ（app）からは「mailpit:1025」でメールを受け取る（SMTP）。1025 はコンテナどうしの通信だけなので ports に出さない
+  # 受け止めたメールは、ホストのブラウザから http://localhost:8025 の受信箱で見る
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
 
 volumes:
   db-data:

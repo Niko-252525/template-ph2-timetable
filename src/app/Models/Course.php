@@ -23,6 +23,12 @@ class Course extends Model
         return $this->hasMany(Review::class);
     }
 
+    // 【W11】この授業のお知らせ（0件以上）
+    public function announcements(): HasMany
+    {
+        return $this->hasMany(Announcement::class);
+    }
+
     // この授業に付いているタグ（0件以上）
     // 中間テーブルは命名規則どおりの course_tag なので省略できる
     public function tags(): BelongsToMany
