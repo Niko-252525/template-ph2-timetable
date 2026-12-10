@@ -2,7 +2,12 @@
     $dayNames = [1 => '月', 2 => '火', 3 => '水', 4 => '木', 5 => '金'];
 @endphp
 
-<h1>自分の時間割</h1>
+<h1>{{ auth()->user()->name }}さんの時間割</h1>
+
+<form method="POST" action="/logout">
+    @csrf
+    <button type="submit">ログアウト</button>
+</form>
 
 <p>登録件数：{{ $entries->count() }}</p>
 

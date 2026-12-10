@@ -8,11 +8,13 @@ use Illuminate\Http\Request;
 
 class TimetableEntryController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
+        // ログイン中のユーザーの行だけを取る（$request->user()->entries() は WHERE user_id = 自分の id）
         // with('course') で授業をまとめて取る（N+1 を防ぐ）
         // 曜日・時限は courses にあるので、取り出したあとで並べ替える
-        $entries = TimetableEntry::with('course')
+        $entries = $request->user()->entries()
+            ->with('course')
             ->get()
             ->sortBy(fn ($entry) => $entry->course->day * 10 + $entry->course->period);
 
@@ -45,8 +47,9 @@ class TimetableEntryController extends Controller
                 ->withInput();
         }
 
-        // ② 同じ曜日・時限の授業がすでに時間割にあるか（同じ授業をもう一度選んだときも含む）
-        $taken = TimetableEntry::whereHas('course', function ($query) use ($course) {
+        // ② 同じ曜日・時限の授業が「自分の」時間割にすでにあるか（同じ授業をもう一度選んだときも含む）
+        //    他のユーザーが同じ曜日・時限に登録していても関係ない
+        $taken = $request->user()->entries()->whereHas('course', function ($query) use ($course) {
             $query->where('day', $course->day)
                   ->where('period', $course->period);
         })->exists();
@@ -57,14 +60,15 @@ class TimetableEntryController extends Controller
                 ->withInput();
         }
 
-        // ③ 問題なければ保存（保存するのは course_id だけ）
-        TimetableEntry::create(['course_id' => $course->id]);
+        // ③ 問題なければ保存。user_id はフォームから受け取らず、セッションのユーザーから決める
+        $request->user()->entries()->create(['course_id' => $course->id]);
 
         return redirect('/entries');
     }
 
     public function destroy($id)
     {
+        // TODO(W8): 今は id だけで探しているので、他人の行も消せてしまう。W8 で認可を入れて塞ぐ
         $entry = TimetableEntry::findOrFail($id);
         $entry->delete();
 

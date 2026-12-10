@@ -11,7 +11,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // ログイン中の人が guest 専用の画面（/login・/register）を開いたときの行き先
+        $middleware->redirectUsersTo('/entries');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
