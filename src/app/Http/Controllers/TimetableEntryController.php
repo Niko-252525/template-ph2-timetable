@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\TimetableEntry;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 class TimetableEntryController extends Controller
 {
@@ -66,10 +67,12 @@ class TimetableEntryController extends Controller
         return redirect('/entries');
     }
 
-    public function destroy($id)
+    public function destroy(TimetableEntry $entry)
     {
-        // TODO(W8): 今は id だけで探しているので、他人の行も消せてしまう。W8 で認可を入れて塞ぐ
-        $entry = TimetableEntry::findOrFail($id);
+        // 認可：この行を消してよいのは登録した本人だけ（TimetableEntryPolicy::delete）
+        // 他人の行の id を送られたら、ここで 403 Forbidden にして止める
+        Gate::authorize('delete', $entry);
+
         $entry->delete();
 
         return redirect('/entries');

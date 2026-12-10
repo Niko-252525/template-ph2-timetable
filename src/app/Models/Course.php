@@ -15,4 +15,10 @@ class Course extends Model
     {
         return $this->hasMany(TimetableEntry::class);
     }
+
+    // この授業に投稿されたレビュー（0件以上）
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
 }
