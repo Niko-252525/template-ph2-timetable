@@ -11,6 +11,7 @@
     <tr><th>教室</th><td>{{ $course->room }}</td></tr>
     <tr><th>単位</th><td>{{ $course->credits }}</td></tr>
     <tr><th>区分</th><td>{{ $course->required ? '必修' : '選択' }}</td></tr>
+    <tr><th>定員</th><td>{{ $course->capacity }}人</td></tr>
     <tr>
         <th>タグ</th>
         <td>
@@ -23,11 +24,12 @@
     </tr>
 </table>
 
-<h2>受講者（{{ $students->count() }}人）</h2>
+{{-- 受講者は承認済みの学生だけ（申請中・却下の学生は出さない） --}}
+<h2>受講者（{{ $students->count() }} / {{ $course->capacity }}人）</h2>
 
 {{-- 他の学生の個人情報なので、表示するのは氏名だけ（メールアドレスなどは出さない） --}}
 @if ($students->isEmpty())
-    <p>まだ履修登録している学生はいません</p>
+    <p>まだ受講が決まった学生はいません</p>
 @else
     <ul>
         @foreach ($students as $student)

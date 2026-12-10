@@ -24,7 +24,7 @@ class CourseController extends Controller
 
         $courses = Course::query()
             // 関連データは授業の件数に関係なく、まとめて取る（Eager Loading で N+1 を防ぐ）
-            // ・entries：ログイン中のユーザーの行だけ（「登録済み」の表示用）
+            // ・entries：ログイン中のユーザーの行だけ（自分の申請の状態の表示用）
             // ・tags：各授業のタグ
             ->with([
                 'entries' => fn ($query) => $query->where('user_id', $userId),
@@ -32,6 +32,8 @@ class CourseController extends Controller
             ])
             // 「気になる」の登録者数 → favorited_by_count
             ->withCount('favoritedBy')
+            // 【W10】承認済みの受講者数 → students_count（students は status = 'approved' に絞ってある）
+            ->withCount('students')
             // 自分が「気になる」に入れているか → is_favorited（true / false）
             // favorites と users を JOIN したクエリになるので、user_id はテーブル名付きで書く
             ->withExists(['favoritedBy as is_favorited' => fn ($query) => $query->where('favorites.user_id', $userId)])
@@ -66,10 +68,10 @@ class CourseController extends Controller
 
     public function show(Course $course)
     {
-        // タグと、受講者数をまとめて取る
+        // タグをまとめて取る
         $course->load(['tags' => fn ($query) => $query->orderBy('tags.id')]);
 
-        // 受講者（timetable_entries でこの授業を登録している学生）
+        // 受講者（timetable_entries でこの授業が「承認」になっている学生だけ）
         // 画面に出すのは氏名だけなので、users の id と name だけを取る（メールアドレスは取らない）
         $students = $course->students()->orderBy('users.id')->get(['users.id', 'users.name']);
 

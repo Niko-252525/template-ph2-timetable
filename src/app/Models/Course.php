@@ -11,7 +11,7 @@ class Course extends Model
     // courses には created_at / updated_at がないので、日時を書き込まない
     public $timestamps = false;
 
-    // この授業を指している時間割の行（0件以上）
+    // この授業を指している時間割の行（申請中・承認・却下のすべて。0件以上）
     public function entries(): HasMany
     {
         return $this->hasMany(TimetableEntry::class);
@@ -30,13 +30,16 @@ class Course extends Model
         return $this->belongsToMany(Tag::class);
     }
 
-    // この授業を履修登録している学生（0人以上）
+    // この授業の受講者（承認済みの学生だけ。0人以上）
     // 中間テーブルは timetable_entries。命名規則（course_user）と違うので、テーブル名を指定する
     // 第3引数：中間テーブルの中で「この授業（Course）」を指すカラム
     // 第4引数：中間テーブルの中で「相手（User）」を指すカラム
+    // W10：申請中・却下の学生は受講者ではないので、中間テーブルの status で絞る
+    //      → WHERE timetable_entries.status = 'approved' が付く（withCount('students') にも効く）
     public function students(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'timetable_entries', 'course_id', 'user_id')
+            ->wherePivot('status', TimetableEntry::STATUS_APPROVED)
             ->withTimestamps();
     }
 

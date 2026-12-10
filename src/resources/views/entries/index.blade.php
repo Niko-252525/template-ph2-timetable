@@ -9,14 +9,28 @@
     <button type="submit">ログアウト</button>
 </form>
 
-<p>登録件数：{{ $entries->count() }}</p>
+{{-- 管理者にだけ承認の画面へのリンクを出す（見た目だけ。本当の守りはルートの can:admin） --}}
+@can('admin')
+    <p><a href="/admin/entries">履修申請の承認へ（教務課）</a></p>
+@endcan
+
+@if (session('status'))
+    <p style="color: green;">{{ session('status') }}</p>
+@endif
+
+<p>
+    申請件数：{{ $entries->count() }}
+    （承認 {{ $entries->where('status', 'approved')->count() }}
+    ・申請中 {{ $entries->where('status', 'pending')->count() }}
+    ・却下 {{ $entries->where('status', 'rejected')->count() }}）
+</p>
 
 @if ($entries->isEmpty())
-    <p>まだ授業が登録されていません</p>
+    <p>まだ授業を申請していません</p>
 @else
     <table border="1">
         <tr>
-            <th>曜日</th><th>時限</th><th>授業名</th><th>担当教員</th><th>教室</th><th>受講者数</th><th>操作</th>
+            <th>曜日</th><th>時限</th><th>授業名</th><th>担当教員</th><th>教室</th><th>受講者 / 定員</th><th>状態</th><th>決まった日時</th><th>操作</th>
         </tr>
         @foreach ($entries as $entry)
             <tr>
@@ -25,19 +39,24 @@
                 <td><a href="/courses/{{ $entry->course->id }}">{{ $entry->course->name }}</a></td>
                 <td>{{ $entry->course->teacher ?? '担当未定' }}</td>
                 <td>{{ $entry->course->room }}</td>
-                {{-- この授業を履修登録している全学生の人数（自分を含む） --}}
-                <td>{{ $entry->course->students_count }}人</td>
+                {{-- 承認済みの学生だけの人数 --}}
+                <td>{{ $entry->course->students_count }} / {{ $entry->course->capacity }}人</td>
+                <td>{{ $entry->statusLabel() }}</td>
+                <td>{{ $entry->decided_at?->format('Y-m-d H:i') ?? '-' }}</td>
                 <td>
-                    <form method="POST" action="/entries/{{ $entry->id }}" style="display: inline;"
-                          onsubmit="return confirm('本当にこの授業を削除しますか？');">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit">削除</button>
-                    </form>
+                    {{-- 取り消せるのは申請中の行だけ（ボタンは見た目。本当の守りは TimetableEntryPolicy） --}}
+                    @if ($entry->isPending())
+                        <form method="POST" action="/entries/{{ $entry->id }}" style="display: inline;"
+                              onsubmit="return confirm('この申請を取り消しますか？');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit">取り消し</button>
+                        </form>
+                    @endif
                 </td>
             </tr>
         @endforeach
     </table>
 @endif
 
-<p><a href="/entries/create">授業を登録する</a> <a href="/courses">授業一覧</a></p>
+<p><a href="/entries/create">授業を申請する</a> <a href="/courses">授業一覧</a></p>
