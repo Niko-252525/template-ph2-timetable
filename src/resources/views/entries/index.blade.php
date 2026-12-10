@@ -11,16 +11,16 @@
 @else
     <table border="1">
         <tr>
-            <th>曜日</th><th>時限</th><th>授業名</th><th>教室</th><th>操作</th>
+            <th>曜日</th><th>時限</th><th>授業名</th><th>担当教員</th><th>教室</th><th>操作</th>
         </tr>
         @foreach ($entries as $entry)
             <tr>
-                <td>{{ $dayNames[$entry->day] }}</td>
-                <td>{{ $entry->period }}</td>
-                <td>{{ $entry->title }}</td>
-                <td>{{ $entry->room }}</td>
+                <td>{{ $dayNames[$entry->course->day] }}</td>
+                <td>{{ $entry->course->period }}</td>
+                <td>{{ $entry->course->name }}</td>
+                <td>{{ $entry->course->teacher ?? '担当未定' }}</td>
+                <td>{{ $entry->course->room }}</td>
                 <td>
-                    <a href="/entries/{{ $entry->id }}/edit">編集</a>
                     <form method="POST" action="/entries/{{ $entry->id }}" style="display: inline;"
                           onsubmit="return confirm('本当にこの授業を削除しますか？');">
                         @csrf
@@ -33,4 +33,4 @@
     </table>
 @endif
 
-<p><a href="/entries/create">授業を登録する</a></p>
+<p><a href="/entries/create">授業を登録する</a> <a href="/courses">授業一覧</a></p>
