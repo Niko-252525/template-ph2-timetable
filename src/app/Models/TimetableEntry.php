@@ -2,11 +2,17 @@
 
 namespace App\Models;
 
+use Database\Factories\TimetableEntryFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TimetableEntry extends Model
 {
+    // 【W12】テストで「申請中・承認・却下」の行を作るための factory（TimetableEntryFactory）を使えるようにする
+    /** @use HasFactory<TimetableEntryFactory> */
+    use HasFactory;
+
     // 状態（status 列に入る値）
     public const STATUS_PENDING = 'pending';    // 申請中
     public const STATUS_APPROVED = 'approved';  // 承認

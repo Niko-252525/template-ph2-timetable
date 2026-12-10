@@ -33,6 +33,15 @@ class UserFactory extends Factory
         ];
     }
 
+    // 【W12】管理者（教務課）のユーザーを作る
+    // is_admin は $fillable に入れていないが、factory は $fillable を無視して値を入れられる
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_admin' => true,
+        ]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */
