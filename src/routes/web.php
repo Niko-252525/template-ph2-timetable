@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CourseController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\TimetableController;
 use App\Http\Controllers\TimetableEntryController;
 use Illuminate\Support\Facades\Route;
@@ -27,6 +28,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/entries', [TimetableEntryController::class, 'index']);
     Route::get('/entries/create', [TimetableEntryController::class, 'create']);
     Route::post('/entries', [TimetableEntryController::class, 'store']);
-    Route::delete('/entries/{id}', [TimetableEntryController::class, 'destroy']);
+    // {entry} は TimetableEntry の id。見つからなければ 404（ルートモデルバインディング）
+    Route::delete('/entries/{entry}', [TimetableEntryController::class, 'destroy']);
+
     Route::get('/courses', [CourseController::class, 'index']);
+    Route::get('/courses/{course}', [CourseController::class, 'show']);
+    Route::post('/courses/{course}/reviews', [ReviewController::class, 'store']);
+    Route::delete('/reviews/{review}', [ReviewController::class, 'destroy']);
 });

@@ -1,0 +1,54 @@
+@php
+    $dayNames = [1 => '月', 2 => '火', 3 => '水', 4 => '木', 5 => '金'];
+@endphp
+
+<h1>{{ $course->name }}</h1>
+
+<table border="1">
+    <tr><th>コード</th><td>{{ $course->code }}</td></tr>
+    <tr><th>担当教員</th><td>{{ $course->teacher ?? '担当未定' }}</td></tr>
+    <tr><th>曜日・時限</th><td>{{ $dayNames[$course->day] }}{{ $course->period }}限</td></tr>
+    <tr><th>教室</th><td>{{ $course->room }}</td></tr>
+    <tr><th>単位</th><td>{{ $course->credits }}</td></tr>
+    <tr><th>区分</th><td>{{ $course->required ? '必修' : '選択' }}</td></tr>
+</table>
+
+<h2>レビューを書く</h2>
+
+<form method="POST" action="/courses/{{ $course->id }}/reviews">
+    @csrf
+    <p>
+        <textarea name="body" rows="4" cols="60">{{ old('body') }}</textarea>
+        @error('body')
+            <br><span style="color: red;">{{ $message }}</span>
+        @enderror
+    </p>
+    <button type="submit">投稿</button>
+</form>
+
+<h2>レビュー（{{ $reviews->count() }}件）</h2>
+
+@if ($reviews->isEmpty())
+    <p>まだレビューはありません</p>
+@else
+    @foreach ($reviews as $review)
+        <div style="border: 1px solid #ccc; padding: 8px; margin-bottom: 8px;">
+            <p>{{ $review->user->name }}（{{ $review->created_at->format('Y-m-d H:i') }}）</p>
+            {{-- 本文は {{ }} で出す。< > などはエスケープされ、HTML タグとしてではなく文字のまま表示される --}}
+            {{-- 改行だけは見た目に残したいので、CSS の white-space で表示する（{!! !!} や nl2br は使わない） --}}
+            <p style="white-space: pre-wrap;">{{ $review->body }}</p>
+
+            {{-- ボタンを出すのは本人のときだけ。ただしこれは見た目だけで、本当の守りはサーバー側の Gate::authorize --}}
+            @can('delete', $review)
+                <form method="POST" action="/reviews/{{ $review->id }}" style="display: inline;"
+                      onsubmit="return confirm('本当にこのレビューを削除しますか？');">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit">削除</button>
+                </form>
+            @endcan
+        </div>
+    @endforeach
+@endif
+
+<p><a href="/courses">授業一覧に戻る</a> <a href="/entries">自分の時間割に戻る</a></p>
